@@ -1,7 +1,10 @@
-from fastapi import APIRouter, HTTPException
-from bson import ObjectId
+from typing import Optional
+
+from fastapi import APIRouter, Header
+
+import auth
 from datetime import datetime
-from database import get_db
+from database import require_db
 
 router = APIRouter()
 
@@ -12,13 +15,15 @@ def fix_id(doc):
 
 @router.get("/")
 async def list_sellers():
-    db = get_db()
+    db = require_db()
     cursor = db.sellers.find({}).sort("name", 1)
     return [fix_id(s) async for s in cursor]
 
 @router.post("/", status_code=201)
-async def create_seller(name: str, website: str = None):
-    db = get_db()
+async def create_seller(name: str, website: str = None, x_admin_token: Optional[str] = Header(None)):
+    """Owner only (X-Admin-Token)."""
+    db = require_db()
+    auth.require_admin(x_admin_token)
     doc = {"name": name, "website": website, "rating": 0.0, "verified": False, "created_at": datetime.utcnow()}
     result = await db.sellers.insert_one(doc)
     return {"id": str(result.inserted_id)}

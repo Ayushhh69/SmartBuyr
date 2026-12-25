@@ -8,15 +8,21 @@ same query doesn't hit the sites again for 30 minutes.
 
 import asyncio
 import hashlib
+import hmac
 import logging
+import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query
-from database import get_db
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from database import get_db, require_db
+from providers import ProviderNotConfigured, offer_from_result, registry
+from ratelimit import limit
 from scrapers.amazon import search_amazon
 from scrapers.flipkart import search_flipkart
+from routers.price_history import _check_alerts
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -86,7 +92,31 @@ def _merge_results(amazon: list, flipkart: list) -> list:
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
-@router.get("/")
+async def _store_search(store: str, q: str, max_results: int) -> list:
+    """
+    One store's results from its best configured price source. The page
+    scrapers are called through this module's own names, as before; a store
+    API, the generic provider or the test fixture go through the registry.
+    """
+    chain = registry.for_store(store)
+    if not chain:
+        raise ProviderNotConfigured(f"no price source is configured for {store}")
+    provider = chain[0]
+    if provider.kind != "scraper":
+        return [o.to_result() for o in await registry.search(store, q, max_results, db=get_db())]
+    fn = search_amazon if store == "amazon" else search_flipkart
+    try:
+        results = await _run_in_executor(fn, q, max_results)
+    except Exception as e:
+        registry.record(provider, "failed", f"{type(e).__name__}: {e}")
+        await registry.save_status(get_db(), provider)
+        raise
+    registry.record(provider, "ok" if results else "empty")
+    await registry.save_status(get_db(), provider)
+    return results
+
+
+@router.get("/", dependencies=[Depends(limit("search", 30, 60))])
 async def live_search(
     q:           str   = Query(..., min_length=1, description="Search query"),
     max_results: int   = Query(10, ge=1, le=24),
@@ -124,23 +154,27 @@ async def live_search(
         cached = await _get_cache(cache_key_full)
         if cached is not None:
             return {
-                "query":   q,
-                "source":  source,
-                "total":   len(cached),
-                "cached":  True,
-                "results": cached,
+                "query":          q,
+                "source":         source,
+                "total":          len(cached),
+                "amazon_count":   sum(1 for r in cached if r.get("source") == "amazon"),
+                "flipkart_count": sum(1 for r in cached if r.get("source") == "flipkart"),
+                "cached":         True,
+                "results":        cached,
             }
 
     # ── Concurrent scrape ─────────────────────────────────────────────────────
     amazon_results, flipkart_results = [], []
+    # Per-source outcome for the UI: ok | empty | failed | skipped
+    source_status = {"amazon": "skipped", "flipkart": "skipped"}
 
     if source in ("amazon", "all"):
-        amazon_task = _run_in_executor(search_amazon, q, max_results)
+        amazon_task = _store_search("amazon", q, max_results)
     else:
         amazon_task = asyncio.sleep(0)  # no-op
 
     if source in ("flipkart", "all"):
-        flipkart_task = _run_in_executor(search_flipkart, q, max_results)
+        flipkart_task = _store_search("flipkart", q, max_results)
     else:
         flipkart_task = asyncio.sleep(0)
 
@@ -148,13 +182,21 @@ async def live_search(
 
     if source in ("amazon", "all") and not isinstance(results[0], Exception):
         amazon_results = results[0] or []
+        source_status["amazon"] = "ok" if amazon_results else "empty"
+    elif isinstance(results[0], ProviderNotConfigured):
+        source_status["amazon"] = "not_configured"
     elif isinstance(results[0], Exception):
-        logger.error(f"Amazon scrape failed: {results[0]}")
+        logger.error(f"Amazon search failed: {results[0]}")
+        source_status["amazon"] = "failed"
 
     if source in ("flipkart", "all") and not isinstance(results[1], Exception):
         flipkart_results = results[1] or []
+        source_status["flipkart"] = "ok" if flipkart_results else "empty"
+    elif isinstance(results[1], ProviderNotConfigured):
+        source_status["flipkart"] = "not_configured"
     elif isinstance(results[1], Exception):
-        logger.error(f"Flipkart scrape failed: {results[1]}")
+        logger.error(f"Flipkart search failed: {results[1]}")
+        source_status["flipkart"] = "failed"
 
     merged = _merge_results(amazon_results, flipkart_results)
 
@@ -171,6 +213,7 @@ async def live_search(
         "total":           len(merged),
         "amazon_count":    len(amazon_results),
         "flipkart_count":  len(flipkart_results),
+        "source_status":   source_status,
         "cached":          False,
         "results":         merged,
     }
@@ -189,7 +232,7 @@ async def _persist_products(results: list):
             continue
         try:
             existing = await db.products.find_one({
-                "name": {"$regex": r["title"][:40], "$options": "i"}
+                "name": {"$regex": re.escape(r["title"][:40]), "$options": "i"}
             })
             price = r["price"]
             seller = "Amazon" if r["source"] == "amazon" else "Flipkart"
@@ -215,6 +258,15 @@ async def _persist_products(results: list):
                     {"_id": existing["_id"], "seller_prices.seller_name": seller},
                     {"$set": {"seller_prices.$.price": price, "updated_at": datetime.utcnow()}}
                 )
+                # Keep current/lowest/highest in step, as add_price_point does
+                update = {"current_price": price, "updated_at": datetime.utcnow()}
+                if price < existing.get("lowest_price", price):
+                    update["lowest_price"] = price
+                if price > existing.get("highest_price", price):
+                    update["highest_price"] = price
+                await db.products.update_one({"_id": existing["_id"]}, {"$set": update})
+                await _check_alerts(db, str(existing["_id"]), price, prev_price=existing.get("current_price"),
+                                    in_stock=r.get("in_stock", True), prev_in_stock=existing.get("in_stock"))
             else:
                 # Create new product
                 doc = {
@@ -230,15 +282,29 @@ async def _persist_products(results: list):
                     "review_count":  r.get("review_count") or 0,
                     "seller_prices": [seller_entry],
                     "tags":          [r["source"]],
+                    "store":         r["source"],
+                    "store_id":      (offer_from_result(r).store_id or "").upper() or None,
+                    "url":           r.get("product_url") or "",
+                    "in_stock":      r.get("in_stock", True),
+                    "tracked":       False,
                     "created_at":    datetime.utcnow(),
                     "updated_at":    datetime.utcnow(),
                 }
-                await db.products.insert_one(doc)
+                result = await db.products.insert_one(doc)
+                # Seed price history, as create_product does
+                await db.price_history.insert_one({
+                    "product_id":   str(result.inserted_id),
+                    "seller_id":    r["source"],
+                    "seller_name":  seller,
+                    "price":        price,
+                    "timestamp":    datetime.utcnow(),
+                    "source":       "scraper",
+                })
         except Exception as e:
             logger.debug(f"Product persist error: {e}")
 
 
-@router.get("/suggestions")
+@router.get("/suggestions", dependencies=[Depends(limit("suggest", 120, 60))])
 async def search_suggestions(q: str = Query(..., min_length=1)):
     """
     Return recent search queries from the cache for autocomplete.
@@ -248,7 +314,7 @@ async def search_suggestions(q: str = Query(..., min_length=1)):
         return {"suggestions": []}
     try:
         cursor = db.search_cache.find(
-            {"query": {"$regex": f"^{q}", "$options": "i"}},
+            {"query": {"$regex": f"^{re.escape(q)}", "$options": "i"}},
             {"query": 1}
         ).sort("cached_at", -1).limit(6)
         docs = [d["query"] async for d in cursor]
@@ -257,9 +323,21 @@ async def search_suggestions(q: str = Query(..., min_length=1)):
         return {"suggestions": []}
 
 
+def _admin_token_ok(supplied: Optional[str]) -> bool:
+    """Constant-time check of X-Admin-Token against the ADMIN_TOKEN environment variable."""
+    expected = os.getenv("ADMIN_TOKEN") or ""
+    if not expected or not supplied:
+        return False
+    return hmac.compare_digest(supplied.encode(), expected.encode())
+
+
 @router.delete("/cache")
-async def clear_search_cache():
-    """Admin endpoint to clear the search cache."""
-    db = get_db()
+async def clear_search_cache(x_admin_token: Optional[str] = Header(None)):
+    """Admin endpoint to clear the search cache. Disabled unless ADMIN_TOKEN is set."""
+    if not os.getenv("ADMIN_TOKEN"):
+        raise HTTPException(503, "Admin endpoint disabled: ADMIN_TOKEN is not set")
+    if not _admin_token_ok(x_admin_token):
+        raise HTTPException(401, "Invalid or missing X-Admin-Token")
+    db = require_db()
     result = await db.search_cache.delete_many({})
     return {"deleted": result.deleted_count}

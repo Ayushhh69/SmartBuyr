@@ -1,0 +1,10 @@
+# Lint for real mistakes (syntax errors, undefined names, unused imports), not style.
+exclude = ["venv"]
+line-length = 140
+
+[lint]
+select = ["E9", "F"]
+
+[lint.per-file-ignores]
+# the scrapers are left as they were
+"scrapers/*" = ["F401"]

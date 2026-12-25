@@ -1,0 +1,8 @@
+{
+  "search": {"items": [
+    {"id": "B0GENERIC01", "title": "Generic Kettle 1.5L", "price": 1299, "original_price": 1999, "url": "https://www.amazon.in/dp/B0GENERIC01", "image_url": "https://img.example.com/k.jpg", "in_stock": true, "rating": 4.2, "review_count": 311},
+    {"id": "B0GENERIC02", "title": "Kettle with a link that leaves the store", "price": 999, "url": "https://evil.example/dp/B0GENERIC02"},
+    {"title": "No id, dropped", "price": 5}
+  ]},
+  "product": {"item": {"id": "B0GENERIC01", "title": "Generic Kettle 1.5L", "price": "1249.50", "url": "https://www.amazon.in/dp/B0GENERIC01", "in_stock": true}}
+}

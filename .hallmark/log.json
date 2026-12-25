@@ -1,0 +1,50 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "genre": "modern-minimal",
+  "shape": "Index-First",
+  "theme": "coral",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "Counter",
+  "nav": "search-led bar",
+  "footer": "colophon block",
+  "imagery": "none on the home page; the store product photograph where one exists",
+  "photos": [],
+  "entry": "none",
+  "fingerprint": "warm grey paper, hairlines, cotton sheets with a 1px edge, one coral mark on the lowest recorded price",
+  "sections": "hero with the link box and live counts, index of recorded drops as rows, most tracked as a quiet grid",
+  "signature": "the recorded price set large and alone, coral kept for its lowest recorded point",
+  "prompt": "price tracker and comparison tool for shoppers: paste a product link, price history, alerts, watchlist. minimal, calm, restrained",
+  "draw": "cbc854",
+  "waived": [
+   "8",
+   "39b"
+  ],
+  "date": "2026-12-24"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "genre": "editorial",
+  "shape": "Catalogue",
+  "theme": "brutal",
+  "axes": "light paper / grotesque 900 / acid yellow fill",
+  "hero": "Stage",
+  "nav": "slab",
+  "footer": "none",
+  "imagery": "kept: the owner's product photographs in ruled cells",
+  "entry": "none",
+  "fingerprint": "3px rules, zero radius, boxed price, yellow best-price row",
+  "sections": "hero, figures, product index",
+  "signature": "the price set huge in a boxed cell, the best seller's row filled yellow",
+  "prompt": "redesign SmartBuyr, a price comparison and price tracking app",
+  "draw": "a00a37",
+  "waived": [
+   "8"
+  ],
+  "date": "2026-12-24"
+ }
+]

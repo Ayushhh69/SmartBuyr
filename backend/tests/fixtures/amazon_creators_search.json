@@ -1,0 +1,20 @@
+{
+  "searchResult": {
+    "totalResultCount": 2,
+    "searchURL": "https://www.amazon.in/s?k=headphones&tag=example-21",
+    "items": [
+      {
+        "asin": "B09B2SBHQK",
+        "detailPageURL": "https://www.amazon.in/dp/B09B2SBHQK?tag=example-21",
+        "itemInfo": {"title": {"displayValue": "Example Wireless Headphones (Black)"}},
+        "images": {"primary": {"large": {"url": "https://m.media-amazon.com/images/I/example._SL500_.jpg"}}},
+        "offersV2": {"listings": [{"isBuyBoxWinner": true, "price": {"money": {"amount": 24999.0, "currency": "INR"}}, "availability": {"type": "IN_STOCK"}}]}
+      },
+      {
+        "asin": "B0NOOFFER01",
+        "detailPageURL": "https://www.amazon.in/dp/B0NOOFFER01?tag=example-21",
+        "itemInfo": {"title": {"displayValue": "Example Earbuds With No Featured Offer"}}
+      }
+    ]
+  }
+}

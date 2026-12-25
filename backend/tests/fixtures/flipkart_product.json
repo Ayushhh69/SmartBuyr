@@ -1,0 +1,14 @@
+{
+  "productBaseInfoV1": {
+    "productId": "TVSDD2DSPYU3BFZY",
+    "title": "Example 43 inch Full HD LED TV",
+    "imageUrls": {"200x200": "https://rukminim1.flixcart.com/image/200/200/example.jpeg"},
+    "maximumRetailPrice": {"amount": 31990.0, "currency": "INR"},
+    "flipkartSellingPrice": {"amount": 24999.0, "currency": "INR"},
+    "flipkartSpecialPrice": {"amount": 23999.0, "currency": "INR"},
+    "productUrl": "https://www.flipkart.com/example-tv/p/itmexample?pid=TVSDD2DSPYU3BFZY&affid=exampleid",
+    "inStock": true
+  },
+  "productShippingInfoV1": {},
+  "categorySpecificInfoV1": {}
+}

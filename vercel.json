@@ -4,5 +4,11 @@
       "source": "/api/(.*)",
       "destination": "/api/index.py"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/track",
+      "schedule": "0 3 * * *"
+    }
   ]
 }

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SmartBuyr price history",
+  "version": "0.1.0",
+  "description": "Shows the price history SmartBuyr has recorded for the Amazon.in or Flipkart product you are looking at, and lets you start tracking it.",
+  "permissions": ["storage", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "SmartBuyr price history", "default_popup": "popup.html" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://www.amazon.in/*", "https://amazon.in/*", "https://www.flipkart.com/*", "https://flipkart.com/*"],
+      "js": ["stores.js", "render.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "productInfoList": [
+    {
+      "productBaseInfoV1": {
+        "productId": "TVSDD2DSPYU3BFZY",
+        "title": "Example 43 inch Full HD LED TV",
+        "productDescription": "",
+        "imageUrls": {"200x200": "https://rukminim1.flixcart.com/image/200/200/example.jpeg", "400x400": "https://rukminim1.flixcart.com/image/400/400/example.jpeg", "unknown": "https://rukminim1.flixcart.com/image/example.jpeg"},
+        "maximumRetailPrice": {"amount": 31990.0, "currency": "INR"},
+        "flipkartSellingPrice": {"amount": 24999.0, "currency": "INR"},
+        "flipkartSpecialPrice": {"amount": 23999.0, "currency": "INR"},
+        "productUrl": "https://dl.flipkart.com/dl/example-tv/p/itmexample?pid=TVSDD2DSPYU3BFZY&affid=exampleid",
+        "productBrand": "Example",
+        "inStock": true,
+        "codAvailable": true,
+        "discountPercentage": 25.0,
+        "offers": [],
+        "categoryPath": "Televisions",
+        "styleCode": null,
+        "attributes": {}
+      },
+      "productShippingInfoV1": {"shippingCharges": {"amount": 0.0, "currency": "INR"}},
+      "categorySpecificInfoV1": {"keySpecs": []}
+    },
+    {
+      "productBaseInfoV1": {
+        "productId": "MOBEXAMPLE000002",
+        "title": "Example Phone (Out of stock)",
+        "imageUrls": {},
+        "maximumRetailPrice": {"amount": 9999.0, "currency": "INR"},
+        "flipkartSellingPrice": {"amount": 8999.0, "currency": "INR"},
+        "flipkartSpecialPrice": null,
+        "productUrl": "https://www.flipkart.com/example-phone/p/itmexample2?pid=MOBEXAMPLE000002&affid=exampleid",
+        "inStock": false
+      }
+    }
+  ]
+}

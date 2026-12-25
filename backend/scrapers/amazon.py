@@ -96,11 +96,9 @@ def _clean_reviews(raw: str) -> Optional[int]:
     m = re.search(r"(\d+\.?\d*)\s*[Kk]", raw)
     if m:
         return int(float(m.group(1)) * 1000)
-    cleaned = re.sub(r"[(),\s]", "", raw)
-    try:
-        return int(cleaned.replace(",", ""))
-    except ValueError:
-        return None
+    # First run of digits, so "1,234 ratings" works as well as "(1,234)"
+    m = re.search(r"\d[\d,]*", raw)
+    return int(m.group(0).replace(",", "")) if m else None
 
 
 def _extract_asin(url: str) -> Optional[str]:

@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException, Query
-from typing import List, Optional
+import re
+
+from fastapi import APIRouter, Header, HTTPException, Query
+from typing import Optional
 from bson import ObjectId
 from datetime import datetime
-from database import get_db
+import auth
+from database import require_db
 from models.schemas import ProductCreate, ProductUpdate
 
 router = APIRouter()
@@ -19,12 +22,12 @@ async def list_products(
     brand:    Optional[str] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
-    sort_by:  str = "created_at",
-    order:    int = -1,
+    sort_by:  str = Query("created_at", regex="^(created_at|updated_at|current_price|name|avg_rating|review_count)$"),
+    order:    int = Query(-1, ge=-1, le=1),
     limit:    int = Query(20, le=100),
-    skip:     int = 0,
+    skip:     int = Query(0, ge=0),
 ):
-    db = get_db()
+    db = require_db()
     query = {}
     if category:  query["category"]      = category
     if brand:     query["brand"]         = brand
@@ -33,7 +36,7 @@ async def list_products(
         if min_price is not None: query["current_price"]["$gte"] = min_price
         if max_price is not None: query["current_price"]["$lte"] = max_price
 
-    cursor = db.products.find(query).sort(sort_by, order).skip(skip).limit(limit)
+    cursor = db.products.find(query).sort(sort_by, order or -1).skip(skip).limit(limit)
     products = [fix_id(p) async for p in cursor]
     total = await db.products.count_documents(query)
     return {"products": products, "total": total, "skip": skip, "limit": limit}
@@ -41,7 +44,7 @@ async def list_products(
 
 @router.get("/search")
 async def search_products(q: str = Query(..., min_length=1)):
-    db = get_db()
+    db = require_db()
     cursor = db.products.find({"$text": {"$search": q}}, {"score": {"$meta": "textScore"}}) \
                         .sort([("score", {"$meta": "textScore"})]).limit(20)
     return [fix_id(p) async for p in cursor]
@@ -49,14 +52,29 @@ async def search_products(q: str = Query(..., min_length=1)):
 
 @router.get("/categories")
 async def get_categories():
-    db = get_db()
+    db = require_db()
     categories = await db.products.distinct("category")
     return {"categories": categories}
 
 
+@router.get("/resolve")
+async def resolve_product(title: str = Query(..., min_length=1)):
+    """
+    Find the tracked product a live-search result was saved as.
+    Uses the same title match as the search router's _persist_products.
+    """
+    db = require_db()
+    product = await db.products.find_one({
+        "name": {"$regex": re.escape(title[:40]), "$options": "i"}
+    })
+    if not product:
+        raise HTTPException(404, "Product not tracked yet")
+    return fix_id(product)
+
+
 @router.get("/{product_id}")
 async def get_product(product_id: str):
-    db = get_db()
+    db = require_db()
     if not ObjectId.is_valid(product_id):
         raise HTTPException(400, "Invalid product ID")
     product = await db.products.find_one({"_id": ObjectId(product_id)})
@@ -66,8 +84,10 @@ async def get_product(product_id: str):
 
 
 @router.post("/", status_code=201)
-async def create_product(data: ProductCreate):
-    db = get_db()
+async def create_product(data: ProductCreate, x_admin_token: Optional[str] = Header(None)):
+    """Owner only (X-Admin-Token)."""
+    db = require_db()
+    auth.require_admin(x_admin_token)
     doc = data.dict()
     doc.update({
         "lowest_price":  data.current_price,
@@ -93,8 +113,10 @@ async def create_product(data: ProductCreate):
 
 
 @router.put("/{product_id}")
-async def update_product(product_id: str, data: ProductUpdate):
-    db = get_db()
+async def update_product(product_id: str, data: ProductUpdate, x_admin_token: Optional[str] = Header(None)):
+    """Owner only (X-Admin-Token)."""
+    db = require_db()
+    auth.require_admin(x_admin_token)
     if not ObjectId.is_valid(product_id):
         raise HTTPException(400, "Invalid product ID")
     update = {k: v for k, v in data.dict().items() if v is not None}
@@ -106,8 +128,10 @@ async def update_product(product_id: str, data: ProductUpdate):
 
 
 @router.delete("/{product_id}")
-async def delete_product(product_id: str):
-    db = get_db()
+async def delete_product(product_id: str, x_admin_token: Optional[str] = Header(None)):
+    """Owner only (X-Admin-Token)."""
+    db = require_db()
+    auth.require_admin(x_admin_token)
     if not ObjectId.is_valid(product_id):
         raise HTTPException(400, "Invalid product ID")
     result = await db.products.delete_one({"_id": ObjectId(product_id)})
@@ -119,7 +143,7 @@ async def delete_product(product_id: str):
 @router.get("/{product_id}/compare")
 async def compare_sellers(product_id: str):
     """Return seller price comparison for a product."""
-    db = get_db()
+    db = require_db()
     if not ObjectId.is_valid(product_id):
         raise HTTPException(400, "Invalid product ID")
     product = await db.products.find_one({"_id": ObjectId(product_id)}, {"seller_prices": 1, "name": 1})

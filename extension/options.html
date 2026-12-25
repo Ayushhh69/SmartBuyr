@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartBuyr extension options</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body class="sb-root">
+<main class="options">
+  <h1>SmartBuyr extension</h1>
+  <p>The extension asks one SmartBuyr server about the product you are viewing. It sends the store and the product id, nothing else, and it is not signed in to your account.</p>
+  <form id="form">
+    <label for="apiBase">SmartBuyr API address</label>
+    <input id="apiBase" name="apiBase" type="url" placeholder="https://your-smartbuyr.example" required autocomplete="off">
+    <label for="appBase">SmartBuyr site address (for the "Open in SmartBuyr" link)</label>
+    <input id="appBase" name="appBase" type="url" placeholder="Leave empty if it is the same address" autocomplete="off">
+    <button class="sb-button" type="submit">Save</button>
+  </form>
+  <p id="status" role="status"></p>
+</main>
+<script src="render.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

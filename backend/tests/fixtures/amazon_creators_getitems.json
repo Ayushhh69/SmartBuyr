@@ -1,0 +1,35 @@
+{
+  "itemsResult": {
+    "items": [
+      {
+        "asin": "B09B2SBHQK",
+        "detailPageURL": "https://www.amazon.in/dp/B09B2SBHQK?tag=example-21&linkCode=ogi",
+        "itemInfo": {"title": {"displayValue": "Example Wireless Headphones (Black)", "label": "Title", "locale": "en_IN"}},
+        "images": {"primary": {"large": {"url": "https://m.media-amazon.com/images/I/example._SL500_.jpg", "height": 500, "width": 500}}},
+        "offersV2": {
+          "listings": [
+            {
+              "isBuyBoxWinner": false,
+              "condition": {"value": "New"},
+              "merchantInfo": {"id": "A0000000000001", "name": "Other Seller"},
+              "price": {"money": {"amount": 25999.0, "currency": "INR", "displayAmount": "₹25,999.00"}},
+              "availability": {"type": "IN_STOCK", "message": "In stock"}
+            },
+            {
+              "isBuyBoxWinner": true,
+              "condition": {"value": "New"},
+              "merchantInfo": {"id": "A0000000000002", "name": "Example Retail"},
+              "price": {
+                "money": {"amount": 24999.0, "currency": "INR", "displayAmount": "₹24,999.00"},
+                "savingBasis": {"money": {"amount": 32999.0, "currency": "INR", "displayAmount": "₹32,999.00"}, "savingBasisType": "LIST_PRICE"},
+                "savings": {"money": {"amount": 8000.0, "currency": "INR"}, "percentage": 24}
+              },
+              "availability": {"type": "IN_STOCK", "message": "In stock", "minOrderQuantity": 1, "maxOrderQuantity": 3}
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "errors": [{"code": "ItemNotAccessible", "message": "The ItemId B000000000 is not accessible through the Creators API."}]
+}
